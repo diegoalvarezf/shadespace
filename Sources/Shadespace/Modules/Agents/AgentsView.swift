@@ -86,8 +86,10 @@ private struct AgentRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            PixelBot(mood: session.botMood, focusColor: color)
-                .frame(width: 26, height: 26)
+            Image(systemName: statusSymbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(symbolColor)
+                .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(session.project)
@@ -123,9 +125,26 @@ private struct AgentRow: View {
         }
     }
 
+    private var statusSymbol: String {
+        switch session.status {
+        case .idle:       return "moon.zzz"
+        case .working:    return "ellipsis.circle"
+        case .needsInput: return "exclamationmark.circle.fill"
+        case .finished:   return "checkmark.circle.fill"
+        case .failed:     return "xmark.circle.fill"
+        }
+    }
+
+    private var symbolColor: Color {
+        switch session.status {
+        case .idle, .working: return color
+        default:              return statusColor
+        }
+    }
+
     private var statusColor: Color {
         switch session.status {
-        case .needsInput: return PixelBot.alertColor
+        case .needsInput: return Dibo.alertColor
         case .failed:     return .red
         case .finished:   return Palette.green
         default:          return .white.opacity(0.4)

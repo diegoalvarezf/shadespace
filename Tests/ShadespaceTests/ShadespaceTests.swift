@@ -385,3 +385,53 @@ final class BotLifeTests: XCTestCase {
         XCTAssertEqual(life.happiness, 1)
     }
 }
+
+final class DiboLookTests: XCTestCase {
+    private func date(_ month: Int, _ day: Int) -> Date {
+        Calendar.current.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+    }
+
+    func testSeasonsMatchTheWebsite() {
+        XCTAssertEqual(DiboSeason.of(date(10, 31)), .halloween)
+        XCTAssertEqual(DiboSeason.of(date(11, 2)), .halloween)
+        XCTAssertEqual(DiboSeason.of(date(12, 24)), .xmas)
+        XCTAssertEqual(DiboSeason.of(date(12, 31)), .newyear)
+        XCTAssertEqual(DiboSeason.of(date(1, 5)), .xmas)
+        XCTAssertEqual(DiboSeason.of(date(2, 14)), .valentine)
+        XCTAssertEqual(DiboSeason.of(date(8, 1)), .summer)
+        XCTAssertNil(DiboSeason.of(date(4, 10)))
+    }
+
+    func testEverySeasonHasTwoCostumes() {
+        for season in [DiboSeason.halloween, .xmas, .newyear, .valentine, .summer] {
+            XCTAssertEqual(DiboOutfit.pair(for: season).count, 2)
+        }
+    }
+
+    func testHexColors() {
+        let cyan = NSColor(BotColor.hex(0x00e5ff)).usingColorSpace(.sRGB)!
+        XCTAssertEqual(cyan.redComponent, 0, accuracy: 0.01)
+        XCTAssertEqual(cyan.greenComponent, 0xe5 / 255.0, accuracy: 0.01)
+        XCTAssertEqual(cyan.blueComponent, 1, accuracy: 0.01)
+    }
+}
+
+final class DiboHungerTests: XCTestCase {
+    func testGetsHungryAndFeedingFillsHimUp() {
+        let start = Date()
+        var life = BotLife(happiness: 0.7, energy: 0.8, fullness: 0.8, updatedAt: start)
+        life.advance(to: start.addingTimeInterval(5 * 3600), asleep: false)
+        XCTAssertEqual(life.fullness, 0.3, accuracy: 0.001)
+        XCTAssertTrue(life.isHungry)
+        life.record(.fed)
+        XCTAssertEqual(life.fullness, 0.65, accuracy: 0.001)
+        XCTAssertFalse(life.isHungry)
+    }
+
+    func testOldSavesWithoutFullnessStillLoad() throws {
+        let json = #"{"happiness":0.4,"energy":0.6,"updatedAt":0}"#
+        let life = try JSONDecoder().decode(BotLife.self, from: Data(json.utf8))
+        XCTAssertEqual(life.happiness, 0.4)
+        XCTAssertEqual(life.fullness, 0.8)
+    }
+}

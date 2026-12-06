@@ -18,7 +18,7 @@ struct AgentSession: Identifiable, Equatable {
     var updatedAt: Date
     var statusChangedAt: Date
 
-    var botMood: PixelBot.Mood {
+    var botMood: Dibo.Mood {
         switch status {
         case .idle:       return .focus
         case .working:    return .working

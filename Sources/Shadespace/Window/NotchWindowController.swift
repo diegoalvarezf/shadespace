@@ -114,17 +114,22 @@ final class NotchWindowController {
         hoverTracker.onExit = { [weak self] in
             guard let self else { return }
             // Keep accepting events during a drag so the drop still lands on the island
-            if !self.state.isDragging { self.panel.ignoresMouseEvents = true }
+            if !self.state.isDragging && !self.state.carryingDibo { self.panel.ignoresMouseEvents = true }
             self.state.hoverExit()
         }
+        // Dibo's eyes follow the pointer
+        hoverTracker.onMove = { [weak self] point in self?.modules.companion.pointerMoved(to: point) }
         hoverTracker.start()
 
         // A drag that ends outside the island must give the mouse back to the windows below
-        state.$isDragging
+        // So does dropping Dibo somewhere else
+        state.$isDragging.combineLatest(state.$carryingDibo)
+            .map { $0 || $1 }
             .removeDuplicates()
-            .sink { [weak self] dragging in
-                guard let self, !dragging, !self.state.isHovering else { return }
+            .sink { [weak self] busy in
+                guard let self, !busy, !self.state.isHovering else { return }
                 self.panel.ignoresMouseEvents = true
+                self.state.collapse(delay: 0.3)
             }
             .store(in: &cancellables)
     }

@@ -17,8 +17,8 @@ struct PomodoroView: View {
                         .rotationEffect(.degrees(-90))
                         .animation(.linear(duration: 1), value: timer.progress(at: ctx.date))
                     VStack(spacing: 2) {
-                        PixelBot(mood: timer.isActive ? timer.mood : .focus, focusColor: settings.botColor.color,
-                                 animated: timer.isRunning)
+                        // The companion walks over and sits here while this page is open
+                        BotPerch()
                             .frame(width: 42, height: 42)
                         Text(Self.format(timer.remaining(at: ctx.date)))
                             .font(.system(size: 17, weight: .semibold, design: .rounded))
@@ -96,7 +96,7 @@ struct PomodoroView: View {
     }
 
     private func color(for phase: PomodoroPhase) -> Color {
-        PixelBot.accent(for: phase == .focus ? .focus : .rest, focusColor: settings.botColor.color)
+        Dibo.accent(for: phase == .focus ? .focus : .rest, focusColor: settings.botColor.color)
     }
 
     static func format(_ seconds: TimeInterval) -> String {

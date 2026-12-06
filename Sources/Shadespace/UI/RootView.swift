@@ -7,6 +7,7 @@ struct RootView: View {
     @EnvironmentObject var modules: ModuleRegistry
     @EnvironmentObject var settings: AppSettings
     @State private var contentScale: CGFloat = 1.0
+    @State private var perch: CGRect?
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -15,9 +16,12 @@ struct RootView: View {
                 .offset(x: state.islandOffsetX)
                 .animation(.spring(response: 0.45, dampingFraction: 0.8), value: state.islandOffsetX)
             // The bot is drawn above the island so it can move freely between its perches
-            CompanionLayer()
+            CompanionLayer(perch: perch)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .coordinateSpace(name: BotPerch.space)
+        // A page can offer the bot a seat (e.g. the Pomodoro ring) instead of the strip
+        .onPreferenceChange(BotPerch.Key.self) { perch = $0 }
     }
 
     private var island: some View {
@@ -132,7 +136,8 @@ private struct CollapsedNotchRow: View {
             HStack(spacing: 0) {
                 ZStack {
                     if state.pomodoroActive {
-                        PixelBot(mood: modules.pomodoro.mood, focusColor: settings.botColor.color).frame(width: 30, height: 30)
+                        // Drawn by CompanionLayer, which perches the one and only bot here
+                        Color.clear.frame(width: 30, height: 30)
                     } else if state.mode == .idle, !settings.companionEnabled, let img = modules.nowPlaying.artwork {
                         Image(nsImage: img)
                             .resizable()
@@ -210,7 +215,7 @@ private struct AgentStepLine: View {
         if let session = modules.agents.primarySession {
             Text(session.step)
                 .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(session.status == .needsInput ? PixelBot.alertColor : .white.opacity(0.75))
+                .foregroundStyle(session.status == .needsInput ? Dibo.alertColor : .white.opacity(0.75))
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .padding(.horizontal, 16)
@@ -236,7 +241,7 @@ private struct PomodoroCountdown: View {
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .monospacedDigit()
             }
-            .foregroundStyle(PixelBot.accent(for: timer.phase == .focus ? .focus : .rest,
+            .foregroundStyle(Dibo.accent(for: timer.phase == .focus ? .focus : .rest,
                                              focusColor: settings.botColor.color))
             .opacity(timer.isRunning ? 1 : 0.55)
         }
@@ -346,7 +351,7 @@ private struct ExpandedHeader: View {
             HStack {
                 Spacer()
                 if settings.companionEnabled && physH > 0 {
-                    CompanionVitals(life: modules.companion.life)
+                    CompanionVitals(life: modules.companion.life) { modules.companion.feed() }
                         .padding(.trailing, 14)
                 }
             }
@@ -460,14 +465,14 @@ private struct AlertRow: View {
                 Text(count == 1 ? "Added to Tray" : "\(count) files added to Tray").fontWeight(.semibold)
                 Spacer()
             case .pomodoro(let finished, let next):
-                PixelBot(mood: finished == .focus ? .celebrate : .focus, focusColor: botColor)
-                    .frame(width: 26, height: 26)
+                Image(systemName: finished == .focus ? "checkmark.circle.fill" : "timer")
+                    .foregroundStyle(botColor)
                 Text(finished == .focus ? "Focus done!" : "Break over").fontWeight(.semibold)
                 Spacer()
                 Text("Next: \(next.title)").foregroundStyle(.white.opacity(0.5))
             case .pomodoroSkipped:
-                PixelBot(mood: .sad, focusColor: botColor)
-                    .frame(width: 26, height: 26)
+                Image(systemName: "forward.end.fill")
+                    .foregroundStyle(.white.opacity(0.5))
                 Text("Focus skipped").fontWeight(.semibold)
                 Spacer()
             }

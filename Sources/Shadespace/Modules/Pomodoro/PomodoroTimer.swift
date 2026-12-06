@@ -57,7 +57,7 @@ final class PomodoroTimer: ObservableObject {
 
     var isActive: Bool { status != .idle }
 
-    var mood: PixelBot.Mood {
+    var mood: Dibo.Mood {
         if case .paused = status { return .paused }
         return phase == .focus ? .focus : .rest
     }

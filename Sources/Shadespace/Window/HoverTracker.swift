@@ -5,6 +5,8 @@ final class HoverTracker {
     var onEnter: (() -> Void)?
     var onExit: (() -> Void)?
     var hotZoneProvider: (() -> NSRect)?
+    /// Every (throttled) pointer move, in screen coordinates.
+    var onMove: ((NSPoint) -> Void)?
 
     private var globalMonitor: Any?
     private var localMonitor: Any?
@@ -68,6 +70,7 @@ final class HoverTracker {
         lastCheck = now
 
         let mousePos = NSEvent.mouseLocation
+        onMove?(mousePos)
         guard let zone = hotZoneProvider?() else { return }
         let inside = zone.contains(mousePos)
 

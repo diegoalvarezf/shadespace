@@ -57,6 +57,10 @@ final class ShadespaceState: ObservableObject {
     @Published var companionSide: BotCompanion.Side = .left
     /// While the bot crosses behind the camera, both sides of the island are shown.
     @Published var companionCrossing = false
+    /// Dibo is away from the notch (carried, or out on the desktop): the island hides again.
+    @Published var companionHidden = false
+    /// Dibo is being dragged; the panel keeps the mouse until he's dropped.
+    @Published var carryingDibo = false
     @Published var hoveredDropZone: DropZone?
     /// Zones that can take what is being dragged; the others are dimmed.
     @Published var supportedDropZones: Set<DropZone> = Set(DropZone.allCases)
@@ -104,7 +108,7 @@ final class ShadespaceState: ObservableObject {
         collapseTask?.cancel()
         collapseTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
-            guard !Task.isCancelled, let self, !self.isDragging, !self.isHovering else { return }
+            guard !Task.isCancelled, let self, !self.isDragging, !self.isHovering, !self.carryingDibo else { return }
             self.isExpanded = false
         }
     }
@@ -155,6 +159,7 @@ final class ShadespaceState: ObservableObject {
         if agentsActive { return NotchGeometry.agentActivitySize(on: screen) }
         if pomodoroActive { return NotchGeometry.activitySize(on: screen) }
         if AppSettings.shared.companionEnabled {
+            if companionHidden { return NotchGeometry.hiddenSize(on: screen) }
             return companionCrossing
                 ? NotchGeometry.activitySize(on: screen)
                 : NotchGeometry.companionSize(on: screen)
@@ -164,7 +169,7 @@ final class ShadespaceState: ObservableObject {
 
     /// Horizontal shift of the island: with only the bot showing, it extends to one side.
     var islandOffsetX: CGFloat {
-        guard !isExpanded, alert == nil, !agentsActive, !pomodoroActive, !companionCrossing,
+        guard !isExpanded, alert == nil, !agentsActive, !pomodoroActive, !companionCrossing, !companionHidden,
               !AppSettings.shared.showLiveActivity, AppSettings.shared.companionEnabled else { return 0 }
         let shift = NotchGeometry.companionExtension(on: screen) / 2
         return companionSide == .left ? -shift : shift

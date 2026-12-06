@@ -44,7 +44,7 @@ final class AppSettings: ObservableObject {
         batteryAlerts = defaults.bool(forKey: Key.batteryAlerts.rawValue)
         airPodsAlerts = defaults.bool(forKey: Key.airPodsAlerts.rawValue)
         companionEnabled = defaults.bool(forKey: Key.companionEnabled.rawValue)
-        botColor = BotColor(rawValue: defaults.string(forKey: Key.botColor.rawValue) ?? "") ?? .cyan
+        botColor = BotColor(rawValue: defaults.string(forKey: Key.botColor.rawValue) ?? "") ?? .auto
     }
 
     private func save(_ value: Bool, _ key: Key) {
