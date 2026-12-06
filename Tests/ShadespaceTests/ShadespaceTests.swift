@@ -435,3 +435,84 @@ final class DiboHungerTests: XCTestCase {
         XCTAssertEqual(life.fullness, 0.8)
     }
 }
+
+@MainActor
+final class ApprovalTests: XCTestCase {
+    private func permissionRequest(session: String = "s1", suggestions: Bool = true) -> Data {
+        var payload: [String: Any] = [
+            "session_id": session, "cwd": "/p/app", "hook_event_name": "PermissionRequest",
+            "tool_name": "Bash", "tool_input": ["command": "npm test"],
+        ]
+        if suggestions {
+            payload["permission_suggestions"] = [[
+                "type": "addRules", "rules": [["toolName": "Bash", "ruleContent": "npm test"]],
+                "behavior": "allow", "destination": "localSettings",
+            ]]
+        }
+        return try! JSONSerialization.data(withJSONObject: payload)
+    }
+
+    private func decision(_ data: Data?) -> [String: Any]? {
+        guard let data, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let output = object["hookSpecificOutput"] as? [String: Any] else { return nil }
+        XCTAssertEqual(output["hookEventName"] as? String, "PermissionRequest")
+        return output["decision"] as? [String: Any]
+    }
+
+    func testResponsesMatchTheHooksReference() {
+        let approval = PendingApproval(event: AgentEvent(json: permissionRequest())!)
+        XCTAssertEqual(approval.detail, "npm test")
+        XCTAssertEqual(decision(approval.response(for: .allow))?["behavior"] as? String, "allow")
+        XCTAssertNil(decision(approval.response(for: .allow))?["updatedPermissions"])
+        XCTAssertEqual(decision(approval.response(for: .deny))?["behavior"] as? String, "deny")
+        XCTAssertNotNil(decision(approval.response(for: .deny))?["message"])
+        let always = decision(approval.response(for: .always))
+        XCTAssertEqual(always?["behavior"] as? String, "allow")
+        XCTAssertEqual((always?["updatedPermissions"] as? [[String: Any]])?.first?["destination"] as? String, "localSettings")
+        XCTAssertNil(approval.response(for: .terminal))
+    }
+
+    func testAlwaysNeedsClaudeCodesSuggestions() {
+        let approval = PendingApproval(event: AgentEvent(json: permissionRequest(suggestions: false))!)
+        XCTAssertFalse(approval.canAlwaysAllow)
+    }
+
+    func testRequestWaitsForTheClick() async {
+        let store = AgentSessionStore(state: ShadespaceState(screen: NSScreen.screens[0]))
+        let body = permissionRequest()
+        let response = Task { await store.handle(body) }
+        while store.approvals.isEmpty { await Task.yield() }
+        XCTAssertTrue(store.needsInput)
+        store.decide(store.approvals[0], .allow)
+        let result = await response.value
+        XCTAssertEqual(decision(result)?["behavior"] as? String, "allow")
+        XCTAssertTrue(store.approvals.isEmpty)
+    }
+
+    func testAnsweringInTheTerminalReleasesTheRequest() async {
+        let store = AgentSessionStore(state: ShadespaceState(screen: NSScreen.screens[0]))
+        let body = permissionRequest()
+        let response = Task { await store.handle(body) }
+        while store.approvals.isEmpty { await Task.yield() }
+        // The tool ran: it was answered elsewhere
+        let ran = #"{"session_id":"s1","hook_event_name":"PostToolUse","tool_name":"Bash"}"#
+        store.apply(AgentEvent(json: Data(ran.utf8))!)
+        let result = await response.value
+        XCTAssertNil(result)
+        XCTAssertTrue(store.approvals.isEmpty)
+    }
+
+    func testPermissionHookWaitsLongerThanTheNotch() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("settings.json")
+        try ClaudeCodeHooksInstaller.install(token: "t", at: url)
+        let settings = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let hooks = try XCTUnwrap(settings["hooks"] as? [String: Any])
+        let handler = ((hooks["PermissionRequest"] as? [[String: Any]])?.last?["hooks"] as? [[String: Any]])?.first
+        XCTAssertGreaterThan(handler?["timeout"] as? Int ?? 0, Int(AgentSessionStore.approvalWait))
+        let other = ((hooks["PreToolUse"] as? [[String: Any]])?.last?["hooks"] as? [[String: Any]])?.first
+        XCTAssertEqual(other?["timeout"] as? Int, ClaudeCodeHooksInstaller.timeout)
+    }
+}

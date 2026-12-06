@@ -34,6 +34,7 @@
 		8F37E65E390209A2913D6786 /* SystemVolume.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB853B9A8D6DE1943817D2F8 /* SystemVolume.swift */; };
 		9DC8FD30D4F0047E87CA6B05 /* BotLife.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC95DB3DF05FD6D309518C4 /* BotLife.swift */; };
 		9E64A2885BEAC12FAD942E77 /* AirDropService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DFE1D428041A384F230448E /* AirDropService.swift */; };
+		A0B87EF936623C0450895A64 /* ApprovalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2578BD9FE68A3733BC178A6B /* ApprovalView.swift */; };
 		A14EBCB00A650D941A83A165 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5A2C872DB288C859E9C6539C /* Assets.xcassets */; };
 		AF6BCD4371438539F1CAF060 /* DesktopDibo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F18A3BBF9FDA9A6BFE41485 /* DesktopDibo.swift */; };
 		BA6A1740F1E3FD93BC920A73 /* AgentHookServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCDA9810C45F1E33F275B863 /* AgentHookServer.swift */; };
@@ -45,6 +46,7 @@
 		D3F443CC709F2BC9EF5D6427 /* DropCatcherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F483162305A122FE8AC65A1 /* DropCatcherView.swift */; };
 		D41B23B0FFF0012AD6C58F62 /* LyricsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C33DC3F1C440BE2E459B66E0 /* LyricsService.swift */; };
 		E1A79547BCA2FEB665172358 /* PomodoroTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FE0C874ED4979056FF699C1 /* PomodoroTimer.swift */; };
+		E57658566B4A63EC9CFAC3E5 /* AgentApprovals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CF4C30F2F9EC89E7C302BF3 /* AgentApprovals.swift */; };
 		EC22DBE77FF0B8233FFFA342 /* DiboPhrases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A8E111A32FD9DC4AFC03879 /* DiboPhrases.swift */; };
 		ECE22AB36E5F5FD9A4F8C476 /* DiboProps.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA731EB02E93FF16DD5583D7 /* DiboProps.swift */; };
 		F1C51A0D9C01C94E24C2AC11 /* AIModuleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11488F7C69945BBB20C5463D /* AIModuleStore.swift */; };
@@ -69,6 +71,7 @@
 		11488F7C69945BBB20C5463D /* AIModuleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIModuleStore.swift; sourceTree = "<group>"; };
 		1780A101355497CE9A9EC49C /* AgentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentsView.swift; sourceTree = "<group>"; };
 		1E9A9C4EC2101CCD0297F0C7 /* NotchPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchPanel.swift; sourceTree = "<group>"; };
+		2578BD9FE68A3733BC178A6B /* ApprovalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApprovalView.swift; sourceTree = "<group>"; };
 		3A8E111A32FD9DC4AFC03879 /* DiboPhrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiboPhrases.swift; sourceTree = "<group>"; };
 		3F3F4E7B02DBC35D65F1A8B6 /* WeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
 		43D0DF9A4B2BCA79DF95CBFD /* NotchWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchWindowController.swift; sourceTree = "<group>"; };
@@ -85,6 +88,7 @@
 		72A3CEA5D28871062B54C98E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7E31E5CBFED36A888C67003A /* ClaudeCodeHooksInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeCodeHooksInstaller.swift; sourceTree = "<group>"; };
 		7F98EF396D9E30835577A3F0 /* FileTrayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTrayView.swift; sourceTree = "<group>"; };
+		8CF4C30F2F9EC89E7C302BF3 /* AgentApprovals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentApprovals.swift; sourceTree = "<group>"; };
 		9DC95DB3DF05FD6D309518C4 /* BotLife.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotLife.swift; sourceTree = "<group>"; };
 		9DF986C1F462EE9A0030F334 /* Shadespace.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Shadespace.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F18A3BBF9FDA9A6BFE41485 /* DesktopDibo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopDibo.swift; sourceTree = "<group>"; };
@@ -225,10 +229,12 @@
 		5A4B1BDD4FE3B4D47D4EFF80 /* Agents */ = {
 			isa = PBXGroup;
 			children = (
+				8CF4C30F2F9EC89E7C302BF3 /* AgentApprovals.swift */,
 				FF6AB5B78B131575E0A51871 /* AgentEvent.swift */,
 				DCDA9810C45F1E33F275B863 /* AgentHookServer.swift */,
 				BCDBAAA402BAC5B4378CC3FB /* AgentSessionStore.swift */,
 				1780A101355497CE9A9EC49C /* AgentsView.swift */,
+				2578BD9FE68A3733BC178A6B /* ApprovalView.swift */,
 				7E31E5CBFED36A888C67003A /* ClaudeCodeHooksInstaller.swift */,
 			);
 			path = Agents;
@@ -438,6 +444,7 @@
 			files = (
 				F1C51A0D9C01C94E24C2AC11 /* AIModuleStore.swift in Sources */,
 				BB7A79E0EDDB9D57DB29A3DC /* AISummarizer.swift in Sources */,
+				E57658566B4A63EC9CFAC3E5 /* AgentApprovals.swift in Sources */,
 				3B705473B1899EECD698669F /* AgentEvent.swift in Sources */,
 				BA6A1740F1E3FD93BC920A73 /* AgentHookServer.swift in Sources */,
 				C9C8D4BAD0CC64D8CFD98885 /* AgentSessionStore.swift in Sources */,
@@ -446,6 +453,7 @@
 				34A14439FBDC2EFA3E709401 /* AirPodsMonitor.swift in Sources */,
 				27A8648A0523B043EB783435 /* AppDelegate.swift in Sources */,
 				8CDA8B25C45807BA65AF99D6 /* AppSettings.swift in Sources */,
+				A0B87EF936623C0450895A64 /* ApprovalView.swift in Sources */,
 				31B782D4BDEC6BC150A512E3 /* BatteryMonitor.swift in Sources */,
 				F4EA2109831C2BCDBB2138E7 /* BotCompanion.swift in Sources */,
 				9DC8FD30D4F0047E87CA6B05 /* BotLife.swift in Sources */,

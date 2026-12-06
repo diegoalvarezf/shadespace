@@ -45,6 +45,10 @@ final class AgentSessionStore: ObservableObject {
     private static let staleAfter: TimeInterval = 2 * 60 * 60
     private static let tokenKey = "agents.hookToken"
 
+    /// Permission requests waiting for an answer, oldest first.
+    @Published private(set) var approvals: [PendingApproval] = []
+    private var waiting: [UUID: CheckedContinuation<PendingApproval.Decision, Never>] = [:]
+
     /// Called when a session finishes or fails, so the companion can react.
     var onResult: ((AgentSession.Status) -> Void)?
 
@@ -93,16 +97,54 @@ final class AgentSessionStore: ObservableObject {
 
     // MARK: - Events
 
-    /// Called for every hook POST. Phase 1 only observes, so the body is always empty and
-    /// Claude Code carries on with its normal behavior.
-    private func handle(_ body: Data) async -> Data? {
+    /// Called for every hook POST. Most events are only observed (empty response, Claude Code
+    /// carries on). A PermissionRequest waits for your answer on the notch and returns it.
+    func handle(_ body: Data) async -> Data? {
         guard let event = AgentEvent(json: body) else { return nil }
         apply(event)
-        return nil
+        guard event.name == "PermissionRequest" else { return nil }
+
+        let approval = PendingApproval(event: event)
+        approvals.append(approval)
+        state?.expand()
+        let decision = await waitForDecision(on: approval)
+        approvals.removeAll { $0.id == approval.id }
+        // Answered and nothing else pending: close the island unless you're on it
+        if approvals.isEmpty, state?.isHovering == false { state?.collapse(delay: 0.6) }
+        if decision != .terminal, let index = sessions.firstIndex(where: { $0.id == event.sessionID }) {
+            sessions[index].status = .working
+            sessions[index].step = decision == .deny ? "Denied: \(approval.summary)" : approval.summary
+            publish()
+        }
+        return approval.response(for: decision)
+    }
+
+    /// Answers a request from the notch's buttons.
+    func decide(_ approval: PendingApproval, _ decision: PendingApproval.Decision) {
+        waiting.removeValue(forKey: approval.id)?.resume(returning: decision)
+    }
+
+    private func waitForDecision(on approval: PendingApproval) async -> PendingApproval.Decision {
+        await withCheckedContinuation { continuation in
+            waiting[approval.id] = continuation
+            // No answer in time: hand it back to the terminal
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(Self.approvalWait))
+                self?.decide(approval, .terminal)
+            }
+        }
+    }
+
+    /// The session moved on or closed (answered in the terminal, interrupted): drop its requests.
+    private func releaseApprovals(for sessionID: String) {
+        for approval in approvals where approval.sessionID == sessionID {
+            decide(approval, .terminal)
+        }
     }
 
     func apply(_ event: AgentEvent, at now: Date = Date()) {
         if event.name == "SessionEnd" {
+            releaseApprovals(for: event.sessionID)
             sessions.removeAll { $0.id == event.sessionID }
             publish()
             return
@@ -126,6 +168,8 @@ final class AgentSessionStore: ObservableObject {
             session.status = .working
             session.step = event.toolStep(withChanges: false)
         case "PostToolUse":
+            // The tool ran, so any request for this session was settled elsewhere
+            releaseApprovals(for: event.sessionID)
             session.status = .working
             session.step = event.toolStep(withChanges: true)
         case "PostToolUseFailure":
@@ -144,6 +188,7 @@ final class AgentSessionStore: ObservableObject {
                 break
             }
         case "Stop":
+            releaseApprovals(for: event.sessionID)
             session.status = .finished
             session.step = "Done"
         case "StopFailure":

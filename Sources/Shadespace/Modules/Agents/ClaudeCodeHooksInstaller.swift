@@ -10,8 +10,10 @@ enum ClaudeCodeHooksInstaller {
         "PermissionRequest", "Notification", "Stop", "StopFailure", "SessionEnd",
     ]
 
-    /// Seconds Claude Code waits for the app; it answers immediately, so keep this short.
+    /// Seconds Claude Code waits for the app. It answers at once, except for permission requests,
+    /// which wait for your click on the notch.
     static let timeout = 5
+    static let approvalTimeout = Int(AgentSessionStore.approvalWait) + 10
 
     static var settingsURL: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/settings.json")
@@ -32,8 +34,14 @@ enum ClaudeCodeHooksInstaller {
     static func isInstalled(at url: URL = settingsURL) -> Bool {
         guard let settings = try? readSettings(at: url),
               let hooks = settings["hooks"] as? [String: Any] else { return false }
+        // Older installs answered permission requests at once; they need connecting again
         return events.allSatisfy { event in
-            (hooks[event] as? [[String: Any]] ?? []).contains { groupContainsShadespace($0) }
+            (hooks[event] as? [[String: Any]] ?? []).contains { group in
+                (group["hooks"] as? [[String: Any]] ?? []).contains { handler in
+                    isShadespaceHandler(handler)
+                        && (event != "PermissionRequest" || handler["timeout"] as? Int == approvalTimeout)
+                }
+            }
         }
     }
 
@@ -49,7 +57,7 @@ enum ClaudeCodeHooksInstaller {
             var groups = hooks[event] as? [[String: Any]] ?? []
             // Drop an older Shadespace entry (e.g. with a previous token), keep everything else
             groups = removingShadespace(from: groups)
-            groups.append(["hooks": [handler(token: token)]])
+            groups.append(["hooks": [handler(token: token, event: event)]])
             hooks[event] = groups
         }
 
@@ -82,12 +90,12 @@ enum ClaudeCodeHooksInstaller {
 
     // MARK: - Private
 
-    static func handler(token: String) -> [String: Any] {
+    static func handler(token: String, event: String) -> [String: Any] {
         [
             "type": "http",
             "url": AgentHookServer.url,
             "headers": ["X-Shadespace-Token": token],
-            "timeout": timeout,
+            "timeout": event == "PermissionRequest" ? approvalTimeout : timeout,
         ]
     }
 

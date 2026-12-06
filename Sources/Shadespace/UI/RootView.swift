@@ -88,6 +88,9 @@ struct RootView: View {
     private var contentCard: some View {
         if state.isDragging {
             DropZonesView()
+        } else if let approval = modules.agents.approvals.first {
+            // A permission request beats whatever page is open
+            ApprovalView(approval: approval, queued: modules.agents.approvals.count - 1)
         } else {
             switch state.mode {
             case .idle:
