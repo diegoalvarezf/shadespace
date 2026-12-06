@@ -233,7 +233,8 @@ final class HooksInstallerTests: XCTestCase {
         XCTAssertEqual(settings["model"] as? String, "opus")
         let hooks = try XCTUnwrap(settings["hooks"] as? [String: Any])
         let pre = try XCTUnwrap(hooks["PreToolUse"] as? [[String: Any]])
-        XCTAssertEqual(pre.count, 2)
+        // Theirs, ours, and ours for Claude's questions
+        XCTAssertEqual(pre.count, 3)
         XCTAssertEqual(pre[0]["matcher"] as? String, "Read")
         let ours = try XCTUnwrap((pre[1]["hooks"] as? [[String: Any]])?.first)
         XCTAssertEqual(ours["type"] as? String, "http")
@@ -248,7 +249,7 @@ final class HooksInstallerTests: XCTestCase {
         try ClaudeCodeHooksInstaller.install(token: "new", at: url)
         let hooks = try XCTUnwrap(try read()["hooks"] as? [String: Any])
         let pre = try XCTUnwrap(hooks["PreToolUse"] as? [[String: Any]])
-        XCTAssertEqual(pre.count, 2)
+        XCTAssertEqual(pre.count, 3)
         let header = (pre[1]["hooks"] as? [[String: Any]])?.first?["headers"] as? [String: String]
         XCTAssertEqual(header?["X-Shadespace-Token"], "new")
     }
@@ -512,7 +513,88 @@ final class ApprovalTests: XCTestCase {
         let hooks = try XCTUnwrap(settings["hooks"] as? [String: Any])
         let handler = ((hooks["PermissionRequest"] as? [[String: Any]])?.last?["hooks"] as? [[String: Any]])?.first
         XCTAssertGreaterThan(handler?["timeout"] as? Int ?? 0, Int(AgentSessionStore.approvalWait))
-        let other = ((hooks["PreToolUse"] as? [[String: Any]])?.last?["hooks"] as? [[String: Any]])?.first
+        let plain = (hooks["PreToolUse"] as? [[String: Any]])?.first { $0["matcher"] == nil }
+        let other = (plain?["hooks"] as? [[String: Any]])?.first
         XCTAssertEqual(other?["timeout"] as? Int, ClaudeCodeHooksInstaller.timeout)
+    }
+}
+
+@MainActor
+final class QuestionTests: XCTestCase {
+    private let body: Data = {
+        let payload: [String: Any] = [
+            "session_id": "s1", "cwd": "/p/app", "hook_event_name": "PreToolUse", "tool_name": "AskUserQuestion",
+            "tool_input": ["questions": [
+                ["question": "Which framework?", "header": "Framework", "multiSelect": false,
+                 "options": [["label": "React", "description": "Component library"], ["label": "Vue"]]],
+                ["question": "Which extras?", "header": "Extras", "multiSelect": true,
+                 "options": [["label": "Tests"], ["label": "Docs"]]],
+            ]],
+        ]
+        return try! JSONSerialization.data(withJSONObject: payload)
+    }()
+
+    private func output(_ data: Data?) -> [String: Any]? {
+        guard let data, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return object["hookSpecificOutput"] as? [String: Any]
+    }
+
+    func testAnswerMatchesTheHooksReference() throws {
+        let question = try XCTUnwrap(PendingQuestion(event: AgentEvent(json: body)!))
+        XCTAssertEqual(question.questions.count, 2)
+        XCTAssertTrue(question.questions[1].multiSelect)
+
+        let result = try XCTUnwrap(output(question.response(answers: [["React"], ["Tests", "Docs"]])))
+        XCTAssertEqual(result["hookEventName"] as? String, "PreToolUse")
+        XCTAssertEqual(result["permissionDecision"] as? String, "allow")
+        let updated = try XCTUnwrap(result["updatedInput"] as? [String: Any])
+        // The original questions are echoed back, with the answers keyed by question text
+        XCTAssertEqual((updated["questions"] as? [[String: Any]])?.count, 2)
+        XCTAssertEqual(updated["answers"] as? [String: String],
+                       ["Which framework?": "React", "Which extras?": "Tests, Docs"])
+    }
+
+    func testIncompleteAnswersGoBackToTheTerminal() throws {
+        let question = try XCTUnwrap(PendingQuestion(event: AgentEvent(json: body)!))
+        XCTAssertNil(question.response(answers: nil))
+        XCTAssertNil(question.response(answers: [["React"]]))
+        XCTAssertNil(question.response(answers: [["React"], []]))
+    }
+
+    func testOtherToolsAreNotQuestions() {
+        let bash = #"{"session_id":"s1","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}"#
+        XCTAssertNil(PendingQuestion(event: AgentEvent(json: Data(bash.utf8))!))
+    }
+
+    func testQuestionWaitsForAnswers() async {
+        let store = AgentSessionStore(state: ShadespaceState(screen: NSScreen.screens[0]))
+        let request = body
+        let response = Task { await store.handleQuestion(request) }
+        while store.questions.isEmpty { await Task.yield() }
+        store.answer(store.questions[0], with: [["Vue"], ["Docs"]])
+        let result = await response.value
+        let updated = output(result)?["updatedInput"] as? [String: Any]
+        XCTAssertEqual(updated?["answers"] as? [String: String], ["Which framework?": "Vue", "Which extras?": "Docs"])
+        XCTAssertTrue(store.questions.isEmpty)
+    }
+
+    func testInstallerAddsTheQuestionHook() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("settings.json")
+        try ClaudeCodeHooksInstaller.install(token: "t", at: url)
+        XCTAssertTrue(ClaudeCodeHooksInstaller.isInstalled(at: url))
+        let settings = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let pre = try XCTUnwrap((settings["hooks"] as? [String: Any])?["PreToolUse"] as? [[String: Any]])
+        let ask = try XCTUnwrap(pre.first { $0["matcher"] as? String == "AskUserQuestion" })
+        let handler = (ask["hooks"] as? [[String: Any]])?.first
+        XCTAssertEqual(handler?["url"] as? String, "http://127.0.0.1:47823/claude-code/ask")
+        // Reinstalling and uninstalling leave no duplicates behind
+        try ClaudeCodeHooksInstaller.install(token: "t", at: url)
+        let again = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertEqual(((again["hooks"] as? [String: Any])?["PreToolUse"] as? [[String: Any]])?.count, 2)
+        try ClaudeCodeHooksInstaller.uninstall(at: url)
+        XCTAssertFalse(ClaudeCodeHooksInstaller.isInstalled(at: url))
     }
 }

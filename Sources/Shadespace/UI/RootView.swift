@@ -91,6 +91,8 @@ struct RootView: View {
         } else if let approval = modules.agents.approvals.first {
             // A permission request beats whatever page is open
             ApprovalView(approval: approval, queued: modules.agents.approvals.count - 1)
+        } else if let question = modules.agents.questions.first {
+            QuestionView(question: question)
         } else {
             switch state.mode {
             case .idle:

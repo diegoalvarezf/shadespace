@@ -63,5 +63,5 @@ struct PendingApproval: Identifiable {
 extension AgentSessionStore {
     /// How long a request waits on the notch before Claude Code falls back to the terminal.
     /// The PermissionRequest hook's own timeout is a little longer (see the installer).
-    static let approvalWait: TimeInterval = 120
+    nonisolated static let approvalWait: TimeInterval = 120
 }

@@ -49,6 +49,8 @@
 		E57658566B4A63EC9CFAC3E5 /* AgentApprovals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CF4C30F2F9EC89E7C302BF3 /* AgentApprovals.swift */; };
 		EC22DBE77FF0B8233FFFA342 /* DiboPhrases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A8E111A32FD9DC4AFC03879 /* DiboPhrases.swift */; };
 		ECE22AB36E5F5FD9A4F8C476 /* DiboProps.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA731EB02E93FF16DD5583D7 /* DiboProps.swift */; };
+		EF0E8D772908F395F3A69596 /* QuestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC02BD8D4642871CA1777AA4 /* QuestionView.swift */; };
+		F0D64D083B03D961F5BF3131 /* AgentQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6299976738869429BDACA740 /* AgentQuestions.swift */; };
 		F1C51A0D9C01C94E24C2AC11 /* AIModuleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11488F7C69945BBB20C5463D /* AIModuleStore.swift */; };
 		F4EA2109831C2BCDBB2138E7 /* BotCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3781828DB52FD467BDD4BCE /* BotCompanion.swift */; };
 		FF374B21FBC1B03AAAA0C4B4 /* NowPlayingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 503CAF85874106724D56662D /* NowPlayingViewModel.swift */; };
@@ -81,6 +83,7 @@
 		556F2C0D2F1023A0F41278FA /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		5A2C872DB288C859E9C6539C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5FAFA67BD6BE0437D2CCC695 /* FileTrayStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTrayStore.swift; sourceTree = "<group>"; };
+		6299976738869429BDACA740 /* AgentQuestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentQuestions.swift; sourceTree = "<group>"; };
 		6D964B0BCA6FBF83BDDA45D9 /* AirPodsMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPodsMonitor.swift; sourceTree = "<group>"; };
 		6DFE1D428041A384F230448E /* AirDropService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirDropService.swift; sourceTree = "<group>"; };
 		6F483162305A122FE8AC65A1 /* DropCatcherView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropCatcherView.swift; sourceTree = "<group>"; };
@@ -113,6 +116,7 @@
 		DB853B9A8D6DE1943817D2F8 /* SystemVolume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVolume.swift; sourceTree = "<group>"; };
 		DCDA9810C45F1E33F275B863 /* AgentHookServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHookServer.swift; sourceTree = "<group>"; };
 		E9098FD91B5E07D6382BD436 /* Shadespace.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Shadespace.entitlements; sourceTree = "<group>"; };
+		EC02BD8D4642871CA1777AA4 /* QuestionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionView.swift; sourceTree = "<group>"; };
 		FF6AB5B78B131575E0A51871 /* AgentEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentEvent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -232,10 +236,12 @@
 				8CF4C30F2F9EC89E7C302BF3 /* AgentApprovals.swift */,
 				FF6AB5B78B131575E0A51871 /* AgentEvent.swift */,
 				DCDA9810C45F1E33F275B863 /* AgentHookServer.swift */,
+				6299976738869429BDACA740 /* AgentQuestions.swift */,
 				BCDBAAA402BAC5B4378CC3FB /* AgentSessionStore.swift */,
 				1780A101355497CE9A9EC49C /* AgentsView.swift */,
 				2578BD9FE68A3733BC178A6B /* ApprovalView.swift */,
 				7E31E5CBFED36A888C67003A /* ClaudeCodeHooksInstaller.swift */,
+				EC02BD8D4642871CA1777AA4 /* QuestionView.swift */,
 			);
 			path = Agents;
 			sourceTree = "<group>";
@@ -447,6 +453,7 @@
 				E57658566B4A63EC9CFAC3E5 /* AgentApprovals.swift in Sources */,
 				3B705473B1899EECD698669F /* AgentEvent.swift in Sources */,
 				BA6A1740F1E3FD93BC920A73 /* AgentHookServer.swift in Sources */,
+				F0D64D083B03D961F5BF3131 /* AgentQuestions.swift in Sources */,
 				C9C8D4BAD0CC64D8CFD98885 /* AgentSessionStore.swift in Sources */,
 				234686BA5233491D268A4A86 /* AgentsView.swift in Sources */,
 				9E64A2885BEAC12FAD942E77 /* AirDropService.swift in Sources */,
@@ -480,6 +487,7 @@
 				FF374B21FBC1B03AAAA0C4B4 /* NowPlayingViewModel.swift in Sources */,
 				E1A79547BCA2FEB665172358 /* PomodoroTimer.swift in Sources */,
 				8B1A02D54260E982C0215562 /* PomodoroView.swift in Sources */,
+				EF0E8D772908F395F3A69596 /* QuestionView.swift in Sources */,
 				76B411B78F05C43F674D92A6 /* RootView.swift in Sources */,
 				BAC44E984EDC7EBCB7A37F1F /* ShadespaceApp.swift in Sources */,
 				4CE723B1F278A9B36DF3E0CA /* ShadespaceState.swift in Sources */,

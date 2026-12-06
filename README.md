@@ -12,7 +12,7 @@ A native macOS app that turns the MacBook notch into a small, quiet island. It s
   - **AirDrop**: send the files to a nearby device.
   - **Tray**: keep files for later, drag them out into any app or AirDrop them.
 - **Pomodoro**: 15, 25 or 50-minute focus sessions with short breaks and a long break every fourth session. While it runs, the countdown sits beside the notch and the pixel bot reacts to it: it blinks while you focus, bounces on breaks, dozes when paused and celebrates when a session ends.
-- **Claude Code sessions**: connect Claude Code from the menu and, while an agent works, the pixel bot shows a line describing the current step (for example "Edit · RootView.swift +12 −3"). It types while working, raises a "!" when the agent needs you, and celebrates when it's done. An Agents page lists every session and its last step. When Claude Code asks for permission, the island opens with what it wants to run and Allow, Always (saving the rule Claude Code suggests) and Deny; with no answer in two minutes, it asks in the terminal as usual. Hooks are added to `~/.claude/settings.json` next to your existing ones, after a backup, and are sent only to a local server on `127.0.0.1`.
+- **Claude Code sessions**: connect Claude Code from the menu and, while an agent works, the pixel bot shows a line describing the current step (for example "Edit · RootView.swift +12 −3"). It types while working, raises a "!" when the agent needs you, and celebrates when it's done. An Agents page lists every session and its last step. When Claude Code asks for permission, the island opens with what it wants to run and Allow, Always (saving the rule Claude Code suggests) and Deny; with no answer in two minutes, it asks in the terminal as usual. Questions Claude asks you (AskUserQuestion) show up the same way, with their options as buttons. Hooks are added to `~/.claude/settings.json` next to your existing ones, after a backup, and are sent only to a local server on `127.0.0.1`.
 - **Dibo**: the pixel robot from [diegoalvarezf.dev](https://diegoalvarezf.dev) lives beside the notch. His eyes follow the pointer; he blinks, slides half behind the camera to peek, crosses behind it to the other side, sleeps when you're away and dresses up for the season. Open the island and he walks along it, jumps down to the bottom edge, eats data bits, flips and grows. He gets hungry: feed him from the button next to his food, mood and energy bars. Click him and he hops; keep clicking and he gets angry, then dizzy. Drag him out of the notch and drop him anywhere on the screen: he lands on the bottom edge (by parachute from high up) and lives there, riding springs, headbutting bricks for a battery that makes him grow, travelling through pipes and eating bits. Double-click him to teleport between the notch and the desktop, glitching as he goes. He also talks, in Spanish or English, and keeps quiet during a Pomodoro. He types while agents work, turns into a tomato when a Pomodoro starts and cheers when a summary is ready.
 - **Alerts**: charger connected, low battery, fully charged, AirPods connected with their battery levels.
 - **Home**: clock, date and local weather when nothing is playing.
@@ -44,6 +44,12 @@ brew install xcodegen
 xcodegen generate
 xcodebuild -project Shadespace.xcodeproj -scheme Shadespace -configuration Debug -derivedDataPath build build
 open build/Build/Products/Debug/Shadespace.app
+```
+
+To build in Release and install it in /Applications:
+
+```bash
+./scripts/install.sh
 ```
 
 Run the tests:

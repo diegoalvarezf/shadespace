@@ -7,14 +7,17 @@ import Network
 final class AgentHookServer: @unchecked Sendable {
     static let port: UInt16 = 47823
     static let path = "/claude-code"
+    /// Separate path for the PreToolUse hook that answers AskUserQuestion (it waits for you).
+    static let questionPath = "/claude-code/ask"
     static let tokenHeader = "x-shadespace-token"
     static var url: String { "http://127.0.0.1:\(port)\(path)" }
 
     /// Hook payloads larger than this are rejected (Write tool inputs can be big, but not this big).
     private static let maxBodySize = 8 * 1024 * 1024
 
-    /// Receives the JSON body and returns the response body (nil = empty 200, "no decision").
-    typealias Handler = @Sendable (Data) async -> Data?
+    /// Receives the request path and JSON body and returns the response body
+    /// (nil = empty 200, "no decision").
+    typealias Handler = @Sendable (String, Data) async -> Data?
 
     private let token: String
     private let handler: Handler
@@ -84,7 +87,7 @@ final class AgentHookServer: @unchecked Sendable {
     }
 
     private func respond(to request: HTTPRequest, on connection: NWConnection) {
-        guard request.method == "POST", request.path == Self.path else {
+        guard request.method == "POST", request.path == Self.path || request.path == Self.questionPath else {
             send(status: "404 Not Found", body: nil, on: connection)
             return
         }
@@ -94,7 +97,7 @@ final class AgentHookServer: @unchecked Sendable {
         }
         let handler = self.handler
         Task {
-            let body = await handler(request.body)
+            let body = await handler(request.path, request.body)
             self.send(status: "200 OK", body: body, on: connection)
         }
     }

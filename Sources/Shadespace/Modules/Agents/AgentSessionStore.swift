@@ -47,6 +47,9 @@ final class AgentSessionStore: ObservableObject {
 
     /// Permission requests waiting for an answer, oldest first.
     @Published private(set) var approvals: [PendingApproval] = []
+    /// Questions from Claude waiting for answers, oldest first.
+    @Published private(set) var questions: [PendingQuestion] = []
+    private var waitingAnswers: [UUID: CheckedContinuation<[[String]]?, Never>] = [:]
     private var waiting: [UUID: CheckedContinuation<PendingApproval.Decision, Never>] = [:]
 
     /// Called when a session finishes or fails, so the companion can react.
@@ -58,8 +61,10 @@ final class AgentSessionStore: ObservableObject {
 
     init(state: ShadespaceState) {
         self.state = state
-        let server = AgentHookServer(token: Self.hookToken) { [weak self] body in
-            await self?.handle(body)
+        let server = AgentHookServer(token: Self.hookToken) { [weak self] path, body in
+            path == AgentHookServer.questionPath
+                ? await self?.handleQuestion(body)
+                : await self?.handle(body)
         }
         server.start()
         self.server = server
@@ -119,6 +124,28 @@ final class AgentSessionStore: ObservableObject {
         return approval.response(for: decision)
     }
 
+    /// The AskUserQuestion hook: shows the questions on the notch and returns your answers.
+    func handleQuestion(_ body: Data) async -> Data? {
+        guard let event = AgentEvent(json: body), let question = PendingQuestion(event: event) else { return nil }
+        questions.append(question)
+        state?.expand()
+        let answers: [[String]]? = await withCheckedContinuation { continuation in
+            waitingAnswers[question.id] = continuation
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(Self.approvalWait))
+                self?.answer(question, with: nil)
+            }
+        }
+        questions.removeAll { $0.id == question.id }
+        if questions.isEmpty, approvals.isEmpty, state?.isHovering == false { state?.collapse(delay: 0.6) }
+        return question.response(answers: answers)
+    }
+
+    /// Answers from the notch (one list of labels per question), or nil for the terminal.
+    func answer(_ question: PendingQuestion, with answers: [[String]]?) {
+        waitingAnswers.removeValue(forKey: question.id)?.resume(returning: answers)
+    }
+
     /// Answers a request from the notch's buttons.
     func decide(_ approval: PendingApproval, _ decision: PendingApproval.Decision) {
         waiting.removeValue(forKey: approval.id)?.resume(returning: decision)
@@ -139,6 +166,9 @@ final class AgentSessionStore: ObservableObject {
     private func releaseApprovals(for sessionID: String) {
         for approval in approvals where approval.sessionID == sessionID {
             decide(approval, .terminal)
+        }
+        for question in questions where question.sessionID == sessionID {
+            answer(question, with: nil)
         }
     }
 
@@ -164,6 +194,9 @@ final class AgentSessionStore: ObservableObject {
         case "UserPromptSubmit":
             session.status = .working
             session.step = "Thinking…"
+        case "PreToolUse" where event.toolName == "AskUserQuestion":
+            session.status = .needsInput
+            session.step = event.toolStep(withChanges: false)
         case "PreToolUse":
             session.status = .working
             session.step = event.toolStep(withChanges: false)

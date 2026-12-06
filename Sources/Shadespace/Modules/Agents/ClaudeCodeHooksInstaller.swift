@@ -34,7 +34,16 @@ enum ClaudeCodeHooksInstaller {
     static func isInstalled(at url: URL = settingsURL) -> Bool {
         guard let settings = try? readSettings(at: url),
               let hooks = settings["hooks"] as? [String: Any] else { return false }
-        // Older installs answered permission requests at once; they need connecting again
+        // Older installs answered permission requests at once and couldn't answer questions;
+        // they need connecting again
+        let pre = hooks["PreToolUse"] as? [[String: Any]] ?? []
+        let answersQuestions = pre.contains { group in
+            group["matcher"] as? String == "AskUserQuestion"
+                && (group["hooks"] as? [[String: Any]] ?? []).contains {
+                    ($0["url"] as? String)?.hasSuffix(AgentHookServer.questionPath) == true
+                }
+        }
+        guard answersQuestions else { return false }
         return events.allSatisfy { event in
             (hooks[event] as? [[String: Any]] ?? []).contains { group in
                 (group["hooks"] as? [[String: Any]] ?? []).contains { handler in
@@ -58,6 +67,10 @@ enum ClaudeCodeHooksInstaller {
             // Drop an older Shadespace entry (e.g. with a previous token), keep everything else
             groups = removingShadespace(from: groups)
             groups.append(["hooks": [handler(token: token, event: event)]])
+            if event == "PreToolUse" {
+                // A second, waiting hook only for Claude's questions, answered from the notch
+                groups.append(["matcher": "AskUserQuestion", "hooks": [questionHandler(token: token)]])
+            }
             hooks[event] = groups
         }
 
@@ -89,6 +102,15 @@ enum ClaudeCodeHooksInstaller {
     }
 
     // MARK: - Private
+
+    static func questionHandler(token: String) -> [String: Any] {
+        [
+            "type": "http",
+            "url": "http://127.0.0.1:\(AgentHookServer.port)\(AgentHookServer.questionPath)",
+            "headers": ["X-Shadespace-Token": token],
+            "timeout": approvalTimeout,
+        ]
+    }
 
     static func handler(token: String, event: String) -> [String: Any] {
         [
