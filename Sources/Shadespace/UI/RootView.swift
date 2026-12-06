@@ -16,7 +16,7 @@ struct RootView: View {
                 .offset(x: state.islandOffsetX)
                 .animation(.spring(response: 0.45, dampingFraction: 0.8), value: state.islandOffsetX)
             // The bot is drawn above the island so it can move freely between its perches
-            CompanionLayer(perch: perch)
+            CompanionLayer(perch: perch, companion: modules.companion)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .coordinateSpace(name: BotPerch.space)
@@ -354,7 +354,7 @@ private struct ExpandedHeader: View {
             HStack {
                 Spacer()
                 if settings.companionEnabled && physH > 0 {
-                    CompanionVitals(life: modules.companion.life) { modules.companion.feed() }
+                    CompanionVitals(companion: modules.companion)
                         .padding(.trailing, 14)
                 }
             }

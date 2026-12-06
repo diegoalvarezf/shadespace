@@ -29,12 +29,12 @@ final class ModuleRegistry: ObservableObject {
         self.agents = AgentSessionStore(state: state)
         self.companion = BotCompanion(state: state)
 
-        // Views observe the registry, so republish every module's changes through it
+        // Views observe the registry, so republish every module's changes through it.
+        // Dibo is left out: he changes many times a second, and his views observe him directly.
         let publishers: [ObservableObjectPublisher] = [
             nowPlaying.objectWillChange, ai.objectWillChange, fileConverter.objectWillChange,
             tray.objectWillChange, battery.objectWillChange, weather.objectWillChange,
             volume.objectWillChange, pomodoro.objectWillChange, agents.objectWillChange,
-            companion.objectWillChange,
         ]
         for publisher in publishers {
             publisher

@@ -38,6 +38,8 @@ struct Dibo: View {
     /// How far his legs are out, 0 (tucked away, sitting on his neck) to 4 (standing).
     var legs = 0
     var outfit: DiboOutfit? = nil
+    /// Stops the animation entirely (screen locked or asleep: nobody's looking).
+    var paused = false
 
     /// Width in grid units; rows run from -4 (room for hats) to 17 (his feet).
     static let columns = 16
@@ -47,7 +49,9 @@ struct Dibo: View {
     private static let screen = Color(red: 0.05, green: 0.04, blue: 0.12) // #0d0b1e
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: animated || walking ? 0.08 : 0.12)) { ctx in
+        // Asleep he barely moves, so a slow timeline is enough
+        let interval = mood == .sleep ? 0.4 : (animated || walking ? 0.08 : 0.12)
+        TimelineView(.animation(minimumInterval: interval, paused: paused)) { ctx in
             let sprite = Self.sprite(mood: mood, time: ctx.date.timeIntervalSinceReferenceDate,
                                      look: look, lookY: lookY, walking: walking, legs: legs, outfit: outfit)
             let accent = Self.accent(for: mood, focusColor: focusColor)

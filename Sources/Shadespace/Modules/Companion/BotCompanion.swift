@@ -51,6 +51,8 @@ final class BotCompanion: ObservableObject {
     @Published private(set) var speech: String?
     /// Teleport glitch on his notch self.
     @Published private(set) var glitch: DiboGlitch?
+    /// Screen locked or displays asleep: his animations stop until you're back.
+    @Published private(set) var animationsPaused = false
 
     /// His window for life outside the notch.
     private(set) lazy var desktop = DesktopDibo(companion: self)
@@ -103,6 +105,7 @@ final class BotCompanion: ObservableObject {
         Task { await self.sayHello() }
 
         bindEvents(modules)
+        watchScreen()
         behaviorTask = Task { [weak self] in await self?.liveLoop() }
 
         vitalsTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
@@ -304,6 +307,28 @@ final class BotCompanion: ObservableObject {
             try? await Task.sleep(for: .seconds(0.25))
         }
         tilt = 0
+    }
+
+    // MARK: - Screen
+
+    /// Pauses his animations while the screen is locked or the displays sleep.
+    private func watchScreen() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        let distributed = DistributedNotificationCenter.default()
+        let pause: [(NotificationCenter, Notification.Name, Bool)] = [
+            (workspace, NSWorkspace.screensDidSleepNotification, true),
+            (workspace, NSWorkspace.screensDidWakeNotification, false),
+            (workspace, NSWorkspace.sessionDidResignActiveNotification, true),
+            (workspace, NSWorkspace.sessionDidBecomeActiveNotification, false),
+            (distributed, Notification.Name("com.apple.screenIsLocked"), true),
+            (distributed, Notification.Name("com.apple.screenIsUnlocked"), false),
+        ]
+        for (center, name, paused) in pause {
+            center.publisher(for: name)
+                .receive(on: RunLoop.main)
+                .sink { [weak self] _ in self?.animationsPaused = paused }
+                .store(in: &cancellables)
+        }
     }
 
     // MARK: - Vitals and sleep

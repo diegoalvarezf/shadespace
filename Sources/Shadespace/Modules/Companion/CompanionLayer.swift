@@ -10,9 +10,10 @@ struct CompanionLayer: View {
     @EnvironmentObject var state: ShadespaceState
     @EnvironmentObject var modules: ModuleRegistry
     @EnvironmentObject var settings: AppSettings
+    /// Observed on its own, so his blinks and glances redraw only him, not the whole island.
+    @ObservedObject var companion: BotCompanion
 
     var body: some View {
-        let companion = modules.companion
         // While he's carried or on the desktop this copy stays (so a drag that started here
         // keeps going) but is invisible; his desktop window draws him instead
         let shown = settings.companionEnabled || state.agentsActive || state.pomodoroActive
@@ -46,7 +47,8 @@ struct CompanionLayer: View {
 
                     Dibo(mood: companion.mood, focusColor: settings.botColor.color,
                          look: eyes.x, lookY: eyes.y, walking: walking,
-                         legs: seated ? 0 : companion.legRows, outfit: DiboLook.current.outfit)
+                         legs: seated ? 0 : companion.legRows, outfit: DiboLook.current.outfit,
+                         paused: companion.animationsPaused)
                         .frame(width: height * CGFloat(Dibo.columns) / CGFloat(Dibo.rows), height: height)
                         .contentShape(Rectangle())
                         .onTapGesture(count: 2) { companion.teleportToDesktop() }
@@ -137,7 +139,6 @@ struct CompanionLayer: View {
         }
         if state.isExpanded {
             let width = NotchGeometry.expandedSize(on: screen).width
-            let physH = NotchGeometry.physicalNotchHeight(on: screen)
             if companion.spot == .below {
                 // Sitting on the card's bottom edge, half hanging out of it
                 let left = centerX - width / 2 + 34
@@ -169,8 +170,8 @@ struct CompanionLayer: View {
 
 /// Dibo's well-being (food and mood together) and energy, with a button to feed him.
 struct CompanionVitals: View {
-    let life: BotLife
-    let onFeed: () -> Void
+    @ObservedObject var companion: BotCompanion
+    private var life: BotLife { companion.life }
 
     var body: some View {
         HStack(spacing: 7) {
@@ -178,7 +179,7 @@ struct CompanionVitals: View {
             meter(symbol: "heart.fill", value: min(life.fullness, life.happiness),
                   color: Color(red: 1, green: 0.4, blue: 0.55))
             meter(symbol: "bolt.fill", value: life.energy, color: Color(red: 1, green: 0.8, blue: 0.25))
-            Button(action: onFeed) {
+            Button(action: companion.feed) {
                 // A pixel of his food, like the one on the website
                 Rectangle()
                     .fill(Dibo.angryColor)

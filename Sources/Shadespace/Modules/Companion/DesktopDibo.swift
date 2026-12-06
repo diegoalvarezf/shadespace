@@ -391,7 +391,7 @@ private struct DesktopDiboView: View {
                 Dibo(mood: desktop.held ? .focus : companion.mood, focusColor: color,
                      look: desktop.held ? 0 : desktop.look, lookY: desktop.held ? 1 : 0,
                      walking: desktop.walking, legs: desktop.legRows,
-                     outfit: DiboLook.current.outfit)
+                     outfit: DiboLook.current.outfit, paused: companion.animationsPaused)
                     .frame(width: DesktopDibo.diboSize.width, height: DesktopDibo.diboSize.height)
                     .contentShape(Rectangle())
                     .onTapGesture(count: 2) { companion.sendHome() }
