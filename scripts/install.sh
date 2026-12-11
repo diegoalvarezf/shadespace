@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 xcodegen generate --quiet
 xcodebuild -project Shadespace.xcodeproj -scheme Shadespace -configuration Release \
-  -derivedDataPath build build -quiet
+  -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build build -quiet
 
 app="build/Build/Products/Release/Shadespace.app"
 pkill -x Shadespace || true
