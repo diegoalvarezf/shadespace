@@ -54,6 +54,8 @@ final class AgentSessionStore: ObservableObject {
 
     /// Called when a session finishes or fails, so the companion can react.
     var onResult: ((AgentSession.Status) -> Void)?
+    /// Called for each step Claude takes, so the companion can narrate it.
+    var onActivity: ((AgentEvent) -> Void)?
 
     private weak var state: ShadespaceState?
     private var server: AgentHookServer?
@@ -200,6 +202,7 @@ final class AgentSessionStore: ObservableObject {
         case "PreToolUse":
             session.status = .working
             session.step = event.toolStep(withChanges: false)
+            onActivity?(event)
         case "PostToolUse":
             // The tool ran, so any request for this session was settled elsewhere
             releaseApprovals(for: event.sessionID)

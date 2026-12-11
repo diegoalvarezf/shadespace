@@ -597,4 +597,17 @@ final class QuestionTests: XCTestCase {
         try ClaudeCodeHooksInstaller.uninstall(at: url)
         XCTAssertFalse(ClaudeCodeHooksInstaller.isInstalled(at: url))
     }
+
+    func testNarrationNamesTheFileAndSkipsQuestions() throws {
+        func event(_ tool: String, _ input: [String: Any]) throws -> AgentEvent {
+            let body: [String: Any] = ["hook_event_name": "PreToolUse", "session_id": "s",
+                                       "tool_name": tool, "tool_input": input]
+            return try XCTUnwrap(AgentEvent(json: JSONSerialization.data(withJSONObject: body)))
+        }
+        let edit = try XCTUnwrap(AgentNarration.line(for: event("Edit", ["file_path": "/a/RootView.swift"])))
+        XCTAssertEqual(edit.kind, "edit")
+        XCTAssertTrue(edit.text.hasSuffix("RootView.swift"))
+        XCTAssertEqual(AgentNarration.line(for: try event("MultiEdit", [:]))?.kind, "edit")
+        XCTAssertNil(AgentNarration.line(for: try event("AskUserQuestion", [:])))
+    }
 }

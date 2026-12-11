@@ -10,7 +10,15 @@ enum DiboLine {
     case summaryReady, converted, trayAdded
     case seasonal, orange, idleChatter
 
-    private static var spanish: Bool {
+    /// Lines about your agents: the only ones he says in the notch.
+    var isAboutAgents: Bool {
+        switch self {
+        case .agentNeedsYou, .agentDone, .agentFailed: return true
+        default: return false
+        }
+    }
+
+    static var spanish: Bool {
         Locale.preferredLanguages.first?.hasPrefix("es") ?? false
     }
 
@@ -127,6 +135,53 @@ enum DiboLine {
         case .summer:    return ["So hot… my circuits are overheating.", "I'd go to the beach, but sand gets in my fan.",
                                  "In summer bugs go on holiday too. If only."]
         case nil:        return []
+        }
+    }
+}
+
+// MARK: - Narrating the agent
+
+/// Plain-language lines for what Claude is doing, so Dibo can tell you in a word.
+enum AgentNarration {
+    /// The kind of work (so he only speaks when it changes) and the line to say, or nil for
+    /// tool calls not worth mentioning.
+    static func line(for event: AgentEvent) -> (kind: String, text: String)? {
+        guard event.name == "PreToolUse", let tool = event.toolName else { return nil }
+        let es = DiboLine.spanish
+        let input = event.toolInput
+        func file(_ key: String = "file_path") -> String {
+            (input[key] as? String).map { URL(fileURLWithPath: $0).lastPathComponent } ?? (es ? "un archivo" : "a file")
+        }
+        func short(_ text: String?) -> String { AgentEvent.truncate(text ?? "", to: 36) }
+
+        switch tool {
+        case "Edit", "MultiEdit", "NotebookEdit":
+            let target = tool == "NotebookEdit" ? file("notebook_path") : file()
+            return ("edit", es ? "Editando \(target)" : "Editing \(target)")
+        case "Write":
+            return ("edit", es ? "Escribiendo \(file())" : "Writing \(file())")
+        case "Read":
+            return ("read", es ? "Leyendo \(file())" : "Reading \(file())")
+        case "Grep", "Glob":
+            return ("search", es ? "Buscando en el código" : "Searching the code")
+        case "Bash":
+            if let description = input["description"] as? String, !description.isEmpty {
+                return ("bash", short(description))
+            }
+            return ("bash", es ? "Ejecutando un comando" : "Running a command")
+        case "WebSearch":
+            return ("web", es ? "Buscando en internet" : "Searching the web")
+        case "WebFetch":
+            let host = (input["url"] as? String).flatMap { URL(string: $0)?.host } ?? "la web"
+            return ("web", es ? "Leyendo \(host)" : "Reading \(host)")
+        case "Agent", "Task":
+            return ("agent", es ? "Ha mandado a un ayudante" : "Sent a helper off")
+        case "TodoWrite":
+            return ("plan", es ? "Planificando los pasos" : "Planning the steps")
+        case "AskUserQuestion":
+            return nil
+        default:
+            return nil
         }
     }
 }

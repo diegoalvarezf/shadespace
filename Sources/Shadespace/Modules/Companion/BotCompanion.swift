@@ -89,6 +89,8 @@ final class BotCompanion: ObservableObject {
     private var tuckTask: Task<Void, Never>?
     private var speechTask: Task<Void, Never>?
     private var lastSpoke = Date.distantPast
+    private var lastNarration = Date.distantPast
+    private var lastNarratedKind: String?
     private var lastChatter = Date()
     private var lastHungerLine = Date.distantPast
     /// While a scripted scene runs (feeding, clicks), the everyday routine waits.
@@ -137,6 +139,9 @@ final class BotCompanion: ObservableObject {
         return .focus
     }
 
+    /// A Pomodoro is running: he keeps still wherever he is.
+    var isFocusing: Bool { state?.pomodoroActive == true }
+
     /// Whether the bot may wander off its perch (not while timers or agents are on display).
     private var isFree: Bool {
         guard let state else { return false }
@@ -163,8 +168,10 @@ final class BotCompanion: ObservableObject {
             .store(in: &cancellables)
 
         modules.agents.onResult = { [weak self] status in
+            self?.lastNarratedKind = nil
             self?.record(status == .finished ? .agentFinished : .agentFailed)
         }
+        modules.agents.onActivity = { [weak self] event in self?.narrate(event) }
 
         // Opening the island counts as attention, and wakes it up
         state.$isExpanded
@@ -401,7 +408,7 @@ final class BotCompanion: ObservableObject {
                   let state else { continue }
 
             let roll = Double.random(in: 0..<1)
-            if state.isExpanded {
+            if state.isExpanded, !state.pomodoroActive {
                 if spot == .below {
                     // Down on the card's bottom edge: walk along it, then climb back up
                     switch roll {
@@ -426,6 +433,11 @@ final class BotCompanion: ObservableObject {
             }
 
             if spot == .below { spot = .usual }
+            // During a Pomodoro he keeps still: a glance now and then, nothing that jumps
+            if state.pomodoroActive {
+                if roll < 0.3 { await glance() }
+                continue
+            }
             switch roll {
             case ..<0.32:
                 await glance()
@@ -641,14 +653,30 @@ final class BotCompanion: ObservableObject {
 
     // MARK: - Speech
 
-    /// Shows a line in his speech bubble for a moment. Unforced lines wait their turn so he
-    /// doesn't chatter; forced ones (reactions to what you just did) always come through.
+    /// Shows a line in his speech bubble for a moment. In the notch he only talks about your
+    /// agents; out on the desktop he says more, but unforced lines stay rare.
     func say(_ line: DiboLine, force: Bool = false) {
+        guard place != .notch || line.isAboutAgents else { return }
+        guard force || Date().timeIntervalSince(lastSpoke) > 30 else { return }
+        show(line.text)
+    }
+
+    /// Tells you, in plain words, what Claude is up to. Only when the kind of work changes,
+    /// and not more than once every little while, so it reads like a translator, not a feed.
+    func narrate(_ event: AgentEvent) {
+        guard let (kind, text) = AgentNarration.line(for: event) else { return }
+        let now = Date()
+        guard kind != lastNarratedKind, now.timeIntervalSince(lastNarration) > Self.narrationGap else { return }
+        lastNarratedKind = kind
+        lastNarration = now
+        show(text)
+    }
+
+    private static let narrationGap: TimeInterval = 20
+
+    private func show(_ text: String) {
         // Quiet while you focus: no bubbles during a Pomodoro
-        guard state?.pomodoroActive != true else { return }
-        guard force || Date().timeIntervalSince(lastSpoke) > 6 else { return }
-        let text = line.text
-        guard !text.isEmpty else { return }
+        guard state?.pomodoroActive != true, !text.isEmpty else { return }
         lastSpoke = Date()
         speechTask?.cancel()
         speech = text

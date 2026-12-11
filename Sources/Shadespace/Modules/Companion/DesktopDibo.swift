@@ -168,6 +168,11 @@ final class DesktopDibo: ObservableObject {
                 guard let self, !Task.isCancelled, !self.held,
                       self.companion?.asleep == false else { continue }
                 if let bigUntil = self.bigUntil, Date() > bigUntil { await self.shrinkBack() }
+                // While you focus he stays where he is
+                if self.companion?.isFocusing == true {
+                    await self.glance()
+                    continue
+                }
                 switch Double.random(in: 0..<1) {
                 case ..<0.32: await self.stroll()
                 case ..<0.44: await self.hop()

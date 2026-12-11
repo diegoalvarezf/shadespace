@@ -102,7 +102,7 @@ struct AgentEvent {
         return text.hasSuffix("\n") ? lines - 1 : lines
     }
 
-    private static func truncate(_ text: String, to length: Int = 40) -> String {
+    static func truncate(_ text: String, to length: Int = 40) -> String {
         let single = text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
         return single.count > length ? String(single.prefix(length - 1)) + "…" : single
     }
