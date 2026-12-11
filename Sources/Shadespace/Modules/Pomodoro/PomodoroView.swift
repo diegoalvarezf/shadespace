@@ -42,6 +42,16 @@ struct PomodoroView: View {
                         ForEach(PomodoroTimer.focusPresets, id: \.self) { minutes in
                             presetButton(minutes)
                         }
+                        Button(action: timer.startBreak) {
+                            Label("Break", systemImage: "cup.and.saucer.fill")
+                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.7))
+                                .padding(.horizontal, 8)
+                                .frame(height: 20)
+                                .background(Capsule().fill(Dibo.accent(for: .rest, focusColor: settings.botColor.color).opacity(0.25)))
+                        }
+                        .buttonStyle(.plain)
+                        .help("Start a 5-minute break now")
                     }
                 } else {
                     Text(timer.isRunning ? "Running" : (timer.isActive ? "Paused" : "Ready"))

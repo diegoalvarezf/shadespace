@@ -97,6 +97,13 @@ final class PomodoroTimer: ObservableObject {
         }
     }
 
+    /// Starts a short break right away, without counting a focus session.
+    func startBreak() {
+        phaseTimer?.invalidate()
+        phase = .shortBreak
+        run(for: duration(of: .shortBreak))
+    }
+
     func reset() {
         phaseTimer?.invalidate()
         phase = .focus
